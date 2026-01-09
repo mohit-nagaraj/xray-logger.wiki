@@ -304,7 +304,9 @@ In the **SDK**, during `summarize_payload()` execution — **before** data is se
 | Candidates | Never | Always inline (id+score+reason) | N/A |
 
 ### Flow Diagram
-<img width="2800" height="952" alt="Untitled-2025-11-28-1402" src="https://github.com/user-attachments/assets/4ec064c8-af48-4fe3-860c-905302c4f2b9" />
+
+<img width="1197" height="406" alt="Screenshot 2026-01-09 at 3 10 37 PM" src="https://github.com/user-attachments/assets/ccd28a9e-ba90-464a-9e57-83c33636574d" />
+
 
 
 ### Linking Mechanism
