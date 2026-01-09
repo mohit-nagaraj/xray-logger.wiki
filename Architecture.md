@@ -22,7 +22,8 @@
 The system uses 3 tables with clear relationships:
 
 Link: https://dbdiagram.io/d/XRAY-DIAGRAM-6960bf2fd6e030a0248dae71
-<img width="1152" height="666" alt="Untitled" src="https://github.com/user-attachments/assets/27fc3b6f-1c6d-4f54-8949-df531cc13e24" />
+<img width="1152" height="666" alt="Untitled" src="https://github.com/user-attachments/assets/fc22e73b-f8dc-4cdc-828d-e1e50db0561b" />
+
 
 ### Computed Fields (Query Time)
 
@@ -303,7 +304,8 @@ In the **SDK**, during `summarize_payload()` execution — **before** data is se
 | Candidates | Never | Always inline (id+score+reason) | N/A |
 
 ### Flow Diagram
-<img width="2800" height="952" alt="Untitled-2025-11-28-1402" src="https://github.com/user-attachments/assets/dd4d9f79-9ed4-4ef7-9859-bc92f11d0d63" />
+<img width="2800" height="952" alt="Untitled-2025-11-28-1402" src="https://github.com/user-attachments/assets/4ec064c8-af48-4fe3-860c-905302c4f2b9" />
+
 
 ### Linking Mechanism
 
