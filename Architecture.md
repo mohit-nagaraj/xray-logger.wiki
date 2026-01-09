@@ -21,71 +21,8 @@
 
 The system uses 3 tables with clear relationships:
 
-```
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                                   RUN                                        │
-│  One complete pipeline execution                                             │
-├──────────────────┬──────────────┬─────────────┬───────────┬─────────────────┤
-│  Column          │ Type         │ Constraints │ Indexed   │ Description     │
-├──────────────────┼──────────────┼─────────────┼───────────┼─────────────────┤
-│  id              │ UUID         │ PK          │           │ Unique ID       │
-│  pipeline_name   │ VARCHAR(255) │ NOT NULL    │ ✓         │ "rec_pipeline"  │
-│  status          │ VARCHAR(20)  │ NOT NULL    │ ✓         │ running/success/error │
-│  started_at      │ TIMESTAMP    │ NOT NULL    │ ✓         │ When run began  │
-│  ended_at        │ TIMESTAMP    │ NULL        │           │ When run ended  │
-│  input_summary   │ JSONB        │ NULL        │           │ Summarized input│
-│  output_summary  │ JSONB        │ NULL        │           │ Summarized output│
-│  metadata        │ JSONB        │ NULL        │           │ Arbitrary k-v   │
-│  request_id      │ VARCHAR(255) │ NULL        │ ✓         │ HTTP correlation│
-│  user_id         │ VARCHAR(255) │ NULL        │ ✓         │ Who triggered   │
-│  environment     │ VARCHAR(50)  │ NULL        │ ✓         │ prod/staging/dev│
-│  error_message   │ TEXT         │ NULL        │           │ Error details   │
-└──────────────────┴──────────────┴─────────────┴───────────┴─────────────────┘
-                                      │
-                                      │ 1:N
-                                      ▼
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                                   STEP                                       │
-│  One decision step within a Run                                              │
-├──────────────────┬──────────────┬─────────────┬───────────┬─────────────────┤
-│  Column          │ Type         │ Constraints │ Indexed   │ Description     │
-├──────────────────┼──────────────┼─────────────┼───────────┼─────────────────┤
-│  id              │ UUID         │ PK          │           │ Unique ID       │
-│  run_id          │ UUID         │ FK → Run.id │ ✓         │ Parent run      │
-│  step_name       │ VARCHAR(255) │ NOT NULL    │ ✓         │ "price_filter"  │
-│  step_type       │ VARCHAR(50)  │ NOT NULL    │ ✓         │ filter/rank/llm/etc │
-│  index           │ INTEGER      │ NOT NULL    │           │ Execution order │
-│  status          │ VARCHAR(20)  │ NULL        │ ✓         │ running/success/error │
-│  started_at      │ TIMESTAMP    │ NOT NULL    │           │ Step start time │
-│  ended_at        │ TIMESTAMP    │ NULL        │           │ Step end time   │
-│  duration_ms     │ INTEGER      │ NULL        │           │ Elapsed time    │
-│  input_summary   │ JSONB        │ NULL        │           │ Summarized input│
-│  output_summary  │ JSONB        │ NULL        │           │ Summarized output│
-│  input_count     │ INTEGER      │ NULL        │ ✓         │ Items received  │
-│  output_count    │ INTEGER      │ NULL        │ ✓         │ Items produced  │
-│  reasoning       │ JSONB        │ NULL        │           │ Decision reasoning│
-│  metadata        │ JSONB        │ NULL        │           │ Custom fields   │
-│  error_message   │ TEXT         │ NULL        │           │ Error details   │
-└──────────────────┴──────────────┴─────────────┴───────────┴─────────────────┘
-                                      │
-                                      │ 1:N
-                                      ▼
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                                 PAYLOAD                                      │
-│  Externalized large data (separate storage)                                  │
-├──────────────────┬──────────────┬─────────────┬───────────┬─────────────────┤
-│  Column          │ Type         │ Constraints │ Indexed   │ Description     │
-├──────────────────┼──────────────┼─────────────┼───────────┼─────────────────┤
-│  id              │ UUID         │ PK          │           │ Unique ID       │
-│  step_id         │ UUID         │ FK → Step.id│ ✓         │ Parent step     │
-│  ref_id          │ VARCHAR(20)  │ NOT NULL    │ ✓         │ "p-000", "p-001"│
-│  event_type      │ VARCHAR(20)  │ NOT NULL    │           │ step_start/step_end │
-│  data            │ JSONB/BLOB   │ NOT NULL    │           │ Full large data │
-│  created_at      │ TIMESTAMP    │ NOT NULL    │           │ When stored     │
-├──────────────────┴──────────────┴─────────────┴───────────┴─────────────────┤
-│  UNIQUE (step_id, ref_id, event_type)                                        │
-└─────────────────────────────────────────────────────────────────────────────┘
-```
+Link: https://dbdiagram.io/d/XRAY-DIAGRAM-6960bf2fd6e030a0248dae71
+<img width="1152" height="666" alt="Untitled" src="https://github.com/user-attachments/assets/27fc3b6f-1c6d-4f54-8949-df531cc13e24" />
 
 ### Computed Fields (Query Time)
 
@@ -366,48 +303,7 @@ In the **SDK**, during `summarize_payload()` execution — **before** data is se
 | Candidates | Never | Always inline (id+score+reason) | N/A |
 
 ### Flow Diagram
-
-```
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                              SDK (Step Creation)                             │
-│                                                                              │
-│  1. User calls: run.start_step("embed", input_data=[768 floats])            │
-│                                    │                                         │
-│                                    ▼                                         │
-│  2. Step.__init__():                                                         │
-│     • Create PayloadCollector (empty)                                        │
-│     • Call summarize_payload(input_data, collector=collector)               │
-│                                    │                                         │
-│                                    ▼                                         │
-│  3. summarize_payload() detects large list (768 ≥ 100):                     │
-│     • ref_id = collector.add([768 floats])  → returns "p-000"               │
-│     • Returns {"_type": "list", "_count": 768, "_ref": "p-000",             │
-│                "_preview": [first 5 items]}                                  │
-│                                    │                                         │
-│                                    ▼                                         │
-│  4. _send_start_event() builds event with BOTH:                             │
-│     • input_summary: {"_ref": "p-000", "_preview": [...]}                   │
-│     • _payloads: {"p-000": [all 768 floats]}                                │
-│                                                                              │
-└─────────────────────────────────────────────────────────────────────────────┘
-                                     │
-                                     │ HTTP POST (via Transport)
-                                     ▼
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                              API Server                                      │
-│                                                                              │
-│  POST /ingest handler:                                                       │
-│                                                                              │
-│  1. Extract _payloads from event                                            │
-│  2. Insert Step with input_summary (contains _ref pointers only)            │
-│  3. Insert each payload into Payload table:                                 │
-│     • step_id = step.id                                                     │
-│     • ref_id = "p-000"                                                      │
-│     • event_type = "step_start"                                             │
-│     • data = [768 floats]                                                   │
-│                                                                              │
-└─────────────────────────────────────────────────────────────────────────────┘
-```
+<img width="2800" height="952" alt="Untitled-2025-11-28-1402" src="https://github.com/user-attachments/assets/dd4d9f79-9ed4-4ef7-9859-bc92f11d0d63" />
 
 ### Linking Mechanism
 
