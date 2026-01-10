@@ -22,7 +22,7 @@
 The system uses 3 tables with clear relationships:
 
 Link: https://dbdiagram.io/d/XRAY-DIAGRAM-6960bf2fd6e030a0248dae71
-<img width="1075" height="770" alt="XRAY DIAGRAM (1)" src="https://github.com/user-attachments/assets/d5c8d9f3-51ca-4425-bfb8-7a6c1deb6e34" />
+<img width="1040" height="770" alt="XRAY DIAGRAM (2)" src="https://github.com/user-attachments/assets/e4180068-f83d-413d-94f1-bb83c0077b89" />
 
 
 ### Computed Fields (Query Time)
