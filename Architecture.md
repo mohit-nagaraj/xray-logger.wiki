@@ -23,6 +23,7 @@ X-Ray is a decision-reasoning observability system for multi-step pipelines. It 
 ## Flow Diagram
 
 <img width="1197" height="406" alt="Screenshot 2026-01-09 at 3 10 37 PM" src="https://github.com/user-attachments/assets/ccd28a9e-ba90-464a-9e57-83c33636574d" />
+
 ---
 
 ## Type System
@@ -223,30 +224,7 @@ xray-logger/
 ---
 
 ## Data Flow
-
-```
-User Pipeline Code
-    ↓
-@step decorator / with client.start_run()
-    ↓
-SDK: Step captures input/output/reasoning
-    ↓
-SDK: PayloadCollector externalizes large data
-    ↓
-SDK: Transport buffers events
-    ↓
-SDK: Async flush sends batch to API (fail-open)
-    ↓
-API: POST /ingest receives events
-    ↓
-API: Store extracts payloads → Payload table
-    ↓
-API: Stores Run/Step → PostgreSQL/SQLite
-    ↓
-Query: GET /xray/runs, /xray/steps
-    ↓
-Results with computed metrics (removed_ratio)
-```
+<img width="1307" height="564" alt="image" src="https://github.com/user-attachments/assets/88372ad7-427e-4991-a5e9-0ea07b322994" />
 
 ---
 
