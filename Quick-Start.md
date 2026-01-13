@@ -11,15 +11,19 @@ Get X-Ray Logger running in under 5 minutes.
 
 ## Step 1: Start the X-Ray Server
 
-### Option A: Docker (Simplest)
+### Option A: Docker Compose (Recommended - PostgreSQL)
+
+Just download and run:
 
 ```bash
-docker run -d \
-  --name xray-api \
-  -p 8000:8000 \
-  -e XRAY_DATABASE_URL=sqlite+aiosqlite:///./data/xray.db \
-  -v xray-data:/app/data \
-  ghcr.io/mohit-nagaraj/xray-logger:latest
+# Download docker-compose.yml
+curl -O https://raw.githubusercontent.com/mohit-nagaraj/xray-logger/main/docker-compose.yml
+
+# Optional: Download .env.example for configuration
+curl -O https://raw.githubusercontent.com/mohit-nagaraj/xray-logger/main/.env.example
+
+# Start both PostgreSQL and X-Ray API
+docker-compose up -d
 ```
 
 Verify it's running:
@@ -28,13 +32,26 @@ curl http://localhost:8000/health
 # Should return: {"status": "healthy"}
 ```
 
-### Option B: Docker Compose (With PostgreSQL)
+### Option B: Docker Run (SQLite - Simplest)
+
+For quick testing without PostgreSQL:
+
+```bash
+docker run -d \
+  --name xray-api \
+  -p 8000:8000 \
+  -e XRAY_DATABASE_URL=sqlite+aiosqlite:///./xray.db \
+  ghcr.io/mohit-nagaraj/xray-logger:latest
+```
+
+### Option C: Development (Build from Source)
+
+For contributors or local development:
 
 ```bash
 git clone https://github.com/mohit-nagaraj/xray-logger.git
 cd xray-logger
-cp .env.example .env
-docker-compose up -d
+docker-compose -f docker-compose.dev.yml up -d
 ```
 
 ---
