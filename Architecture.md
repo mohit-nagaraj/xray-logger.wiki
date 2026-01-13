@@ -1,410 +1,139 @@
-# X-Ray SDK & API - Architecture Documentation
+# Architecture
 
-> A decision-reasoning observability system for multi-step pipelines. Captures **why** decisions were made (candidates, filters, scores, reasoning), not just what functions ran.
-
----
-
-## Table of Contents
-
-- [Database Schema](#database-schema)
-- [Type Locations](#type-locations)
-- [SDK Components](#sdk-components)
-- [Payload Summarization](#payload-summarization)
-- [Payload Externalization](#payload-externalization)
-- [Event Structures](#event-structures)
-- [Complete Data Flow](#complete-data-flow)
-- [Configuration](#configuration)
-
----
+X-Ray is a decision-reasoning observability system for multi-step pipelines. It captures **why** decisions were made (candidates, filters, scores, reasoning), not just what functions ran.
 
 ## Database Schema
 
-The system uses 3 tables with clear relationships:
+[View interactive diagram on dbdiagram.io](https://dbdiagram.io/d/XRAY-DIAGRAM-6960bf2fd6e030a0248dae71)
 
-Link: https://dbdiagram.io/d/XRAY-DIAGRAM-6960bf2fd6e030a0248dae71
-<img width="1040" height="770" alt="XRAY DIAGRAM (2)" src="https://github.com/user-attachments/assets/e4180068-f83d-413d-94f1-bb83c0077b89" />
+![XRAY DIAGRAM](https://private-user-images.githubusercontent.com/83394682/401589006-f68d05ce-85f6-499c-8f5c-8c5b35a42cb8.png?jwt=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmF3LmdpdGh1YnVzZXJjb250ZW50LmNvbSIsImtleSI6ImtleTUiLCJleHAiOjE3MzY0NTY2MjUsIm5iZiI6MTczNjQ1NjMyNSwicGF0aCI6Ii84MzM5NDY4Mi80MDE1ODkwMDYtZjY4ZDA1Y2UtODVmNi00OTljLThmNWMtOGM1YjM1YTQyY2I4LnBuZz9YLUFtei1BbGdvcml0aG09QVdTNC1ITUFDLVNIQTI1NiZYLUFtei1DcmVkZW50aWFsPUFLSUFWQ09EWUxTQTUzUFFLNFpBJTJGMjAyNTAxMDklMkZ1cy1lYXN0LTElMkZzMyUyRmF3czRfcmVxdWVzdCZYLUFtei1EYXRlPTIwMjUwMTA5VDE4MTg0NVomWC1BbXotRXhwaXJlcz0zMDAmWC1BbXotU2lnbmF0dXJlPWVmMDFlNjY2ZmQxMTI0NmY5ZTY3M2JhNzlkNjEwNjZkYzYzZDQxMGY4NTQ5MDg0ZGQwMjNhY2JmN2VkNGQxNzcmWC1BbXotU2lnbmVkSGVhZGVycz1ob3N0In0.aE-mIQe-SYMBxfqDKsFpVJrGdwh27WzgB5gMtK_bJmw)
 
+### Tables
 
-### Computed Fields (Query Time)
+| Table | Purpose |
+|-------|---------|
+| **Run** | Pipeline execution (id, pipeline_name, status, timestamps, metadata) |
+| **Step** | Single processing step within a run (input/output counts, reasoning, timing) |
+| **Payload** | Externalized large data (lists >100 items, strings >2KB) |
 
-| Field | Formula | Notes |
-|-------|---------|-------|
-| `removed_ratio` | `(input_count - output_count) / NULLIF(input_count, 0)` | Computed at query time |
-| `duration_ms` | Stored in Step table | Computed in SDK at step end |
+### Computed Fields
+
+- `removed_ratio` = `(input_count - output_count) / input_count` — computed at query time
+- `duration_ms` — stored in Step, computed at step end in SDK
 
 ---
 
-## Type Locations
+## Data Flow
 
-### Enums (shared between SDK and API)
+```
+User Code → @step decorator → XRayClient → Transport (async buffer) → HTTP POST → API → DB
+```
+
+![Externalization Flow](https://private-user-images.githubusercontent.com/83394682/401589082-d26e08c8-baa4-4fbc-b16e-5a4d9f10f5b7.png?jwt=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmF3LmdpdGh1YnVzZXJjb250ZW50LmNvbSIsImtleSI6ImtleTUiLCJleHAiOjE3MzY0NTY2MjUsIm5iZiI6MTczNjQ1NjMyNSwicGF0aCI6Ii84MzM5NDY4Mi80MDE1ODkwODItZDI2ZTA4YzgtYmFhNC00ZmJjLWIxNmUtNWE0ZDlmMTBmNWI3LnBuZz9YLUFtei1BbGdvcml0aG09QVdTNC1ITUFDLVNIQTI1NiZYLUFtei1DcmVkZW50aWFsPUFLSUFWQ09EWUxTQTUzUFFLNFpBJTJGMjAyNTAxMDklMkZ1cy1lYXN0LTElMkZzMyUyRmF3czRfcmVxdWVzdCZYLUFtei1EYXRlPTIwMjUwMTA5VDE4MTg0NVomWC1BbXotRXhwaXJlcz0zMDAmWC1BbXotU2lnbmF0dXJlPTMxZTIwOWY3MTI2OGE1ZjgyNmJmZjRlZWYyMDE5YjVhMTE5NDc4NzA1OTA0NTRlODRiNGE4ZjJiYjMxZjRkMzMmWC1BbXotU2lnbmVkSGVhZGVycz1ob3N0In0.n8wKWKLW3nFnNJcMNNTb_z3aeqvxsQRYy-u1Sng86wU)
+
+---
+
+## Type System
+
+### Enums (shared between SDK & API)
 
 Located in `shared/types.py`:
 
-```python
-class StepType(str, Enum):
-    filter = "filter"       # Removes candidates based on criteria
-    rank = "rank"           # Orders candidates by score
-    llm = "llm"             # LLM/AI model call
-    retrieval = "retrieval" # Fetches data from external source
-    transform = "transform" # Transforms data format
-    other = "other"         # Catch-all
+**StepType**
+| Value | Description |
+|-------|-------------|
+| `filter` | Removes candidates by criteria |
+| `rank` | Orders candidates by score |
+| `llm` | LLM/AI model call |
+| `retrieval` | Fetches external data |
+| `transform` | Data format changes |
+| `other` | Catch-all |
 
-class RunStatus(str, Enum):
-    running = "running"     # In progress
-    success = "success"     # Completed successfully
-    error = "error"         # Failed with error
+**RunStatus / StepStatus**: `running`, `success`, `error`
 
-class StepStatus(str, Enum):
-    running = "running"
-    success = "success"
-    error = "error"
-
-class DetailLevel(str, Enum):
-    summary = "summary"     # Counts + samples only
-    full = "full"           # Complete data with truncation
-```
-
-### Classes (SDK only)
-
-| Class | Location | Purpose |
-|-------|----------|---------|
-| `Run` | `sdk/run.py` | Pipeline execution with Step factory |
-| `Step` | `sdk/step.py` | Single decision step lifecycle |
-| `PayloadCollector` | `sdk/step.py` | Collects large data during summarization |
-| `Transport` | `sdk/transport.py` | Async buffered HTTP sender |
-| `XRayConfig` | `sdk/config.py` | SDK configuration |
-
-### Package Structure
-
-```
-shared/
-└── types.py
-    ├── StepType (enum)      ─┐
-    ├── RunStatus (enum)      │  Used by both SDK and API
-    ├── StepStatus (enum)     │
-    └── DetailLevel (enum)   ─┘
-
-sdk/
-├── __init__.py              # Public exports
-├── config.py
-│   └── XRayConfig (class)
-│   └── load_config (function)
-├── transport.py
-│   └── Transport (class)
-├── run.py
-│   └── Run (class)
-└── step.py
-    ├── PayloadCollector (class)
-    ├── Step (class)
-    ├── summarize_payload (function)
-    ├── infer_count (function)
-    ├── is_candidate_list (function)
-    └── extract_candidate (function)
-
-api/  (to be implemented)
-├── models.py                # SQLAlchemy ORM models
-├── schemas.py               # Pydantic request/response
-├── store.py                 # Database operations
-└── routes.py                # FastAPI endpoints
-```
+**DetailLevel**: `summary` (counts + samples), `full` (complete data with truncation)
 
 ---
 
 ## SDK Components
 
-### PayloadCollector
-
-**Location**: `sdk/step.py:31-63`
-
-Collects large data during summarization and assigns reference IDs.
+### XRayClient
+Entry point for the SDK. Manages Transport lifecycle and provides `start_run()` context manager.
 
 ```python
-class PayloadCollector:
-    _payloads: dict[str, Any]  # {"p-000": [...], "p-001": "..."}
-    _counter: int              # Sequential counter
-
-    def add(self, data: Any) -> str
-        # Stores data, returns "p-000", "p-001", etc.
-
-    def get_payloads(self) -> dict[str, Any] | None
-        # Returns payloads dict or None if empty
+client = init_xray(XRayConfig(base_url="http://localhost:8000"))
+with client.start_run("pipeline") as run:
+    # Steps created here
 ```
-
-### Step
-
-**Location**: `sdk/step.py:331-521`
-
-Represents a single decision step within a Run.
-
-```python
-class Step:
-    # Properties
-    id: str                   # UUID
-    run_id: str               # Parent run UUID
-    name: str                 # "price_filter"
-    step_type: StepType       # filter/rank/llm/etc.
-    status: StepStatus        # running/success/error
-
-    # Methods
-    def attach_reasoning(self, reasoning: dict | str) -> None
-        # Adds reasoning info to step
-
-    def end(self, output: Any, status: StepStatus = success) -> None
-        # Ends step with output data
-
-    def end_with_error(self, error: BaseException | str) -> None
-        # Ends step with error
-```
-
-**Lifecycle**:
-1. Created via `Run.start_step()` → sends `step_start` event
-2. Execute business logic
-3. Call `step.end(output)` or `step.end_with_error(error)` → sends `step_end` event
 
 ### Run
+Represents a pipeline execution. Creates Steps, manages context via `contextvars`.
 
-**Location**: `sdk/run.py:15-237`
-
-Represents a complete pipeline execution.
-
-```python
-class Run:
-    # Properties
-    id: str                   # UUID
-    pipeline_name: str        # "recommendation_pipeline"
-    status: RunStatus         # running/success/error
-    metadata: dict[str, Any]  # request_id, user_id, etc.
-
-    # Methods
-    def start_step(self, name, step_type, input_data, metadata) -> Step
-        # Creates and starts a new Step
-
-    def end(self, output=None, status=success) -> None
-        # Ends the run
-
-    def end_with_error(self, error, output=None) -> None
-        # Ends the run with error
-
-    # Context manager support
-    def __enter__(self) -> Run
-    def __exit__(self, exc_type, exc_val, exc_tb) -> bool
-```
-
-**Lifecycle**:
-1. Created directly or via `XRayClient.start_run()` → sends `run_start` event
-2. Create steps via `run.start_step()`
-3. Call `run.end()` or use context manager → sends `run_end` event
+### Step
+Single processing step. Captures input/output, timing, and reasoning.
 
 ### Transport
+Async buffered HTTP sender with **fail-open** semantics—network errors are logged but never crash the application.
 
-**Location**: `sdk/transport.py:16-183`
-
-Async buffered transport with fail-open semantics.
-
-```python
-class Transport:
-    # Properties
-    is_started: bool
-    queue_size: int
-
-    # Methods
-    async def start(self) -> None
-        # Creates HTTP client, starts background worker
-
-    def send(self, event: dict) -> bool
-        # Non-blocking queue put (drops if full)
-
-    async def shutdown(self, timeout: float = 5.0) -> None
-        # Graceful shutdown with queue drain
-```
-
-**Fail-Open Behavior**:
-- Queue full → event dropped (logged)
-- Network error → logged, retry with backoff
-- SDK never crashes the application
+### Decorators
+- `@step(name, step_type)` — Instrument a function
+- `@instrument_class(step_type)` — Instrument all public methods of a class
+- `attach_reasoning(data)` — Add reasoning to current step
+- `attach_candidates(candidates)` — Add candidate list to current step
 
 ---
 
 ## Payload Summarization
 
-### Constants
+Large data is automatically summarized to keep event sizes manageable:
 
-```python
-# Truncation limits
-MAX_STRING_LENGTH = 1024       # Truncate inline strings at 1KB
-MAX_DICT_KEYS = 50             # Max keys to extract from dicts
-MAX_PAYLOAD_DEPTH = 5          # Max recursion depth
+| Data Type | Threshold | Behavior |
+|-----------|-----------|----------|
+| Lists | < 100 items | Stored inline |
+| Lists | ≥ 100 items | Externalized with preview |
+| Strings | < 2KB | Stored inline |
+| Strings | ≥ 2KB | Externalized with preview |
+| Candidate lists | Any size | Always inline (id + score + reason only) |
 
-# Externalization thresholds
-LARGE_LIST_THRESHOLD = 100     # Lists ≥100 items → externalize
-LARGE_STRING_THRESHOLD = 2048  # Strings ≥2KB → externalize
-PREVIEW_SIZE = 5               # Items in preview for large lists
-STRING_PREVIEW_SIZE = 100      # Chars in preview for large strings
+### Externalization Flow
 
-# ID detection
-ID_FIELDS = ("id", "_id", "candidate_id", "item_id", "product_id", "doc_id")
-```
-
-### Functions
-
-#### `infer_count(obj: Any) -> int | None`
-
-Returns count for list-like objects:
-- Lists, tuples, sets → `len()`
-- Dicts with keys `items`, `results`, `data`, `records`, `candidates` → length of that value
-- Otherwise → `None`
-
-#### `is_candidate_list(obj: Any) -> bool`
-
-Returns `True` if obj is a list of dicts where **every** dict has an ID field.
-Checks ALL items (no sampling) to ensure correctness.
-
-#### `extract_candidate(item: dict) -> dict`
-
-Extracts `{id, score, reason}` from a candidate dict:
-- **ID**: looks in `id`, `_id`, `candidate_id`, `item_id`, `product_id`, `doc_id`
-- **Score**: looks in `score`, `rank`, `relevance`, `confidence`, `weight`
-- **Reason**: looks in `reason`, `explanation`, `rationale`, `why`, `filter_reason`
-
-#### `summarize_payload(obj, depth=0, collector=None) -> dict`
-
-Main summarization function. Handles all types recursively:
-
-| Input Type | Condition | Output |
-|------------|-----------|--------|
-| `None` | - | `{"_type": "null", "_value": None}` |
-| `bool` | - | `{"_type": "bool", "_value": True}` |
-| `int/float` | - | `{"_type": "int", "_value": 42}` |
-| `str` | < 2KB | `{"_type": "str", "_length": N, "_value": "..."}` |
-| `str` | ≥ 2KB | `{"_type": "str", "_length": N, "_ref": "p-000", "_preview": "..."}` |
-| `bytes` | - | `{"_type": "bytes", "_length": N}` |
-| `list` | is_candidate_list | `{"_type": "candidates", "_count": N, "_candidates": [...]}` |
-| `list` | < 100 items | `{"_type": "list", "_count": N, "_values": [...]}` |
-| `list` | ≥ 100 items | `{"_type": "list", "_count": N, "_ref": "p-000", "_preview": [...]}` |
-| `dict` | - | `{"_type": "dict", "_key_count": N, "_keys": [...], "_values": {...}}` |
-| `object` | - | `{"_type": "ClassName", "_id": "..."}` |
-| any | depth ≥ 5 | `{"_type": "...", "_truncated": true}` |
+1. SDK `summarize_payload()` detects large data
+2. Creates reference: `{"_ref": "p-000", "_type": "list", "_count": 500, "_preview": [...]}`
+3. Event includes `_payloads: {"p-000": [full data]}`
+4. API extracts payloads, stores in Payload table
+5. Step stores summary only; Payload stores full data
 
 ---
 
-## Payload Externalization
+## Event Types
 
-Large data is stored separately to keep summaries compact while preserving full data.
-
-### When Does Externalization Happen?
-
-In the **SDK**, during `summarize_payload()` execution — **before** data is sent to the API.
-
-### Thresholds
-
-| Data Type | Threshold | Small (Inline) | Large (Externalized) |
-|-----------|-----------|----------------|----------------------|
-| Lists | 100 items | `_values: [all items]` | `_ref: "p-000"` + `_preview` |
-| Strings | 2KB | `_value: "full string"` | `_ref: "p-001"` + `_preview` |
-| Candidates | Never | Always inline (id+score+reason) | N/A |
-
-### Flow Diagram
-
-<img width="1197" height="406" alt="Screenshot 2026-01-09 at 3 10 37 PM" src="https://github.com/user-attachments/assets/ccd28a9e-ba90-464a-9e57-83c33636574d" />
-
-
-
-### Linking Mechanism
-
-| Layer | What Happens |
-|-------|--------------|
-| **SDK: summarize_payload()** | Large data → `collector.add(data)` → returns `"p-000"` |
-| **SDK: Summary** | Contains `{"_ref": "p-000", "_preview": [...]}` |
-| **SDK: Event** | Contains both summary AND `_payloads: {"p-000": [...]}` |
-| **API: /ingest** | Extracts `_payloads`, stores in Payload table |
-| **DB: Step** | Stores summary with `_ref` pointers only |
-| **DB: Payload** | Stores full data, linked by `(step_id, ref_id, event_type)` |
-| **Query Time** | Join Step ↔ Payload to get full data |
-
----
-
-## Event Structures
-
-Events sent from SDK to API via Transport.
-
-### run_start
-
+### run_start / run_end
 ```json
 {
   "event_type": "run_start",
-  "id": "run-uuid",
-  "pipeline_name": "recommendation_pipeline",
+  "id": "uuid",
+  "pipeline_name": "my-pipeline",
   "status": "running",
-  "started_at": "2024-01-15T10:30:00Z",
-  "input_summary": { ... },
-  "metadata": { "request_id": "req-123", "user_id": "u-456" },
-  "request_id": "req-123",
-  "user_id": "u-456",
-  "environment": "prod",
-  "_payloads": { "p-000": [...] }
+  "started_at": "2024-01-01T00:00:00Z",
+  "input_summary": {...},
+  "metadata": {"user_id": "123"},
+  "_payloads": {...}
 }
 ```
 
-### run_end
-
-```json
-{
-  "event_type": "run_end",
-  "id": "run-uuid",
-  "status": "success",
-  "ended_at": "2024-01-15T10:30:05Z",
-  "output_summary": { ... },
-  "error_message": null,
-  "_payloads": { "p-000": [...] }
-}
-```
-
-### step_start
-
-```json
-{
-  "event_type": "step_start",
-  "id": "step-uuid",
-  "run_id": "run-uuid",
-  "step_name": "price_filter",
-  "step_type": "filter",
-  "index": 0,
-  "started_at": "2024-01-15T10:30:01Z",
-  "input_summary": {
-    "_type": "candidates",
-    "_count": 500,
-    "_candidates": [
-      {"id": "p-1", "score": 0.9, "reason": null},
-      {"id": "p-2", "score": 0.85, "reason": null}
-    ]
-  },
-  "input_count": 500,
-  "metadata": { "threshold": 100 },
-  "_payloads": null
-}
-```
-
-### step_end
-
+### step_start / step_end
 ```json
 {
   "event_type": "step_end",
-  "id": "step-uuid",
-  "run_id": "run-uuid",
+  "id": "uuid",
+  "run_id": "parent-run-uuid",
+  "step_name": "filter_candidates",
+  "step_type": "filter",
   "status": "success",
-  "ended_at": "2024-01-15T10:30:02Z",
-  "duration_ms": 1200,
-  "output_summary": {
-    "_type": "candidates",
-    "_count": 50,
-    "_candidates": [
-      {"id": "p-5", "score": 0.95, "reason": "best match"},
-      {"id": "p-8", "score": 0.92, "reason": null}
-    ]
-  },
-  "output_count": 50,
-  "reasoning": { "threshold": 100, "explanation": "Filtered by price" },
-  "error_message": null,
+  "duration_ms": 150,
+  "input_count": 100,
+  "output_count": 25,
+  "reasoning": {"threshold": 0.7, "removed": 75},
   "_payloads": null
 }
 ```
@@ -413,43 +142,61 @@ Events sent from SDK to API via Transport.
 
 ## Configuration
 
-### SDK Configuration (xray.config.yaml)
-
+### SDK (`xray.config.yaml`)
 ```yaml
 sdk:
-  base_url: http://localhost:8000   # API endpoint
-  api_key: your-api-key             # Auth token (optional)
-  buffer_size: 1000                 # Max events in queue
-  flush_interval: 5.0               # Seconds between flushes
-  batch_size: 100                   # Events per HTTP request
-  http_timeout: 30.0                # HTTP timeout in seconds
+  base_url: http://localhost:8000
+  api_key: your-api-key          # Optional
+  buffer_size: 1000              # Max events to buffer
+  flush_interval: 5.0            # Seconds between flushes
+  default_detail: summary        # summary | full
 ```
 
-### API Configuration (xray.config.yaml)
-
+### API
 ```yaml
 api:
   database_url: postgresql+asyncpg://localhost:5432/xray
   debug: false
 ```
 
-### Config File Discovery
-
-The config file is found by searching from the current directory upward:
-
-```
-/home/user/myproject/src/main.py  (running here)
-         ↓ searches upward
-/home/user/myproject/xray.config.yaml  (found!)
-```
+Config discovery searches upward from current directory for `xray.config.yaml`.
 
 ---
 
 ## Key Design Decisions
 
-1. **Counts as columns**: `input_count`/`output_count` indexed for efficient filtering
-2. **`removed_ratio` computed at query time**: Allows formula changes without migration
-3. **Payload externalization**: Large data stored separately, linked by `_ref`
-4. **All candidate IDs captured**: Never truncate candidate lists (essential for debugging)
-5. **Fail-open SDK**: Network errors never crash the application
-6. **Context manager support**: `with Run(...) as run:` for automatic cleanup
+1. **Counts as columns** — `input_count`/`output_count` are indexed for efficient filtering
+2. **Computed ratios** — `removed_ratio` computed at query time (allows formula changes)
+3. **Payload externalization** — Large data stored separately, summaries inline
+4. **Candidate preservation** — All candidate IDs captured, never truncated
+5. **Fail-open SDK** — Network errors never crash the application
+6. **Context managers** — Automatic cleanup on exceptions
+
+---
+
+## Project Structure
+
+```
+xray-logger/
+├── shared/
+│   ├── types.py          # StepType, RunStatus, DetailLevel
+│   └── config.py         # Config discovery
+├── sdk/
+│   ├── client.py         # XRayClient, init_xray()
+│   ├── run.py            # Run class
+│   ├── step.py           # Step, PayloadCollector, summarize_payload()
+│   ├── transport.py      # Async HTTP transport
+│   ├── decorators.py     # @step, @instrument_class
+│   ├── middleware.py     # FastAPI/Starlette middleware
+│   └── config.py         # XRayConfig
+├── api/
+│   ├── main.py           # FastAPI app
+│   ├── routes.py         # /ingest, /xray/runs, /xray/steps
+│   ├── models.py         # SQLAlchemy ORM (Run, Step, Payload)
+│   ├── schemas.py        # Pydantic schemas
+│   ├── store.py          # Database operations
+│   └── config.py         # APIConfig
+└── examples/
+    ├── competitor_pipeline/    # RAG pipeline example
+    └── fastapi-middleware/     # HTTP instrumentation example
+```
