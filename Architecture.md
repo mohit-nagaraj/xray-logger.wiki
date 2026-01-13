@@ -6,7 +6,7 @@ X-Ray is a decision-reasoning observability system for multi-step pipelines. It 
 
 [View interactive diagram on dbdiagram.io](https://dbdiagram.io/d/XRAY-DIAGRAM-6960bf2fd6e030a0248dae71)
 
-![XRAY DIAGRAM](https://private-user-images.githubusercontent.com/83394682/401589006-f68d05ce-85f6-499c-8f5c-8c5b35a42cb8.png?jwt=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmF3LmdpdGh1YnVzZXJjb250ZW50LmNvbSIsImtleSI6ImtleTUiLCJleHAiOjE3MzY0NTY2MjUsIm5iZiI6MTczNjQ1NjMyNSwicGF0aCI6Ii84MzM5NDY4Mi80MDE1ODkwMDYtZjY4ZDA1Y2UtODVmNi00OTljLThmNWMtOGM1YjM1YTQyY2I4LnBuZz9YLUFtei1BbGdvcml0aG09QVdTNC1ITUFDLVNIQTI1NiZYLUFtei1DcmVkZW50aWFsPUFLSUFWQ09EWUxTQTUzUFFLNFpBJTJGMjAyNTAxMDklMkZ1cy1lYXN0LTElMkZzMyUyRmF3czRfcmVxdWVzdCZYLUFtei1EYXRlPTIwMjUwMTA5VDE4MTg0NVomWC1BbXotRXhwaXJlcz0zMDAmWC1BbXotU2lnbmF0dXJlPWVmMDFlNjY2ZmQxMTI0NmY5ZTY3M2JhNzlkNjEwNjZkYzYzZDQxMGY4NTQ5MDg0ZGQwMjNhY2JmN2VkNGQxNzcmWC1BbXotU2lnbmVkSGVhZGVycz1ob3N0In0.aE-mIQe-SYMBxfqDKsFpVJrGdwh27WzgB5gMtK_bJmw)
+<img width="1040" height="770" alt="XRAY DIAGRAM (2)" src="https://github.com/user-attachments/assets/e4180068-f83d-413d-94f1-bb83c0077b89" />
 
 ### Tables
 
@@ -22,15 +22,9 @@ X-Ray is a decision-reasoning observability system for multi-step pipelines. It 
 - `duration_ms` — stored in Step, computed at step end in SDK
 
 ---
+## Flow Diagram
 
-## Data Flow
-
-```
-User Code → @step decorator → XRayClient → Transport (async buffer) → HTTP POST → API → DB
-```
-
-![Externalization Flow](https://private-user-images.githubusercontent.com/83394682/401589082-d26e08c8-baa4-4fbc-b16e-5a4d9f10f5b7.png?jwt=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmF3LmdpdGh1YnVzZXJjb250ZW50LmNvbSIsImtleSI6ImtleTUiLCJleHAiOjE3MzY0NTY2MjUsIm5iZiI6MTczNjQ1NjMyNSwicGF0aCI6Ii84MzM5NDY4Mi80MDE1ODkwODItZDI2ZTA4YzgtYmFhNC00ZmJjLWIxNmUtNWE0ZDlmMTBmNWI3LnBuZz9YLUFtei1BbGdvcml0aG09QVdTNC1ITUFDLVNIQTI1NiZYLUFtei1DcmVkZW50aWFsPUFLSUFWQ09EWUxTQTUzUFFLNFpBJTJGMjAyNTAxMDklMkZ1cy1lYXN0LTElMkZzMyUyRmF3czRfcmVxdWVzdCZYLUFtei1EYXRlPTIwMjUwMTA5VDE4MTg0NVomWC1BbXotRXhwaXJlcz0zMDAmWC1BbXotU2lnbmF0dXJlPTMxZTIwOWY3MTI2OGE1ZjgyNmJmZjRlZWYyMDE5YjVhMTE5NDc4NzA1OTA0NTRlODRiNGE4ZjJiYjMxZjRkMzMmWC1BbXotU2lnbmVkSGVhZGVycz1ob3N0In0.n8wKWKLW3nFnNJcMNNTb_z3aeqvxsQRYy-u1Sng86wU)
-
+<img width="1197" height="406" alt="Screenshot 2026-01-09 at 3 10 37 PM" src="https://github.com/user-attachments/assets/ccd28a9e-ba90-464a-9e57-83c33636574d" />
 ---
 
 ## Type System
