@@ -1,5 +1,3 @@
-# Quick Start Guide
-
 Get X-Ray Logger running in under 5 minutes.
 
 ## Prerequisites

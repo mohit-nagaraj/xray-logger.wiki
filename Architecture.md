@@ -1,5 +1,3 @@
-# Architecture
-
 X-Ray is a decision-reasoning observability system for multi-step pipelines. It captures **why** decisions were made (candidates, filters, scores, reasoning), not just what functions ran.
 
 ## Database Schema

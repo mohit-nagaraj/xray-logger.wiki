@@ -1,5 +1,3 @@
-# X-Ray Logger
-
 **Decision-level observability for ML/LLM pipelines.**
 
 X-Ray captures *why* decisions were made—candidates considered, filters applied, scores computed, and reasoning behind each step—not just what functions ran.
@@ -14,6 +12,7 @@ X-Ray captures *why* decisions were made—candidates considered, filters applie
 |------|-------------|
 | [Quick Start](./Quick-Start) | Installation and first pipeline |
 | [Architecture](./Architecture) | System design, data flow, and internals |
+| [API Reference](./API-Reference) | Complete endpoint documentation |
 
 ## Quick Links
 
