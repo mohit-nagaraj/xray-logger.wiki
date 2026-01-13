@@ -236,6 +236,7 @@ List pipeline steps with optional filters and pagination.
 | `step_type` | string | No | - | Filter by step type (`filter`, `rank`, `llm`, etc.) |
 | `step_name` | string | No | - | Filter by step name |
 | `status` | string | No | - | Filter by status (`running`, `success`, `error`) |
+| `min_removed_ratio` | float | No | - | Filter steps with removed_ratio >= value (0.0-1.0) |
 | `limit` | integer | No | 100 | Max results (1-1000) |
 | `offset` | integer | No | 0 | Results to skip |
 
@@ -280,6 +281,12 @@ curl "http://localhost:8000/xray/steps?step_type=filter"
 # Filter by run
 curl "http://localhost:8000/xray/steps?run_id=550e8400-e29b-41d4-a716-446655440000"
 
+# Find steps that removed ≥10% of items (useful for analyzing filter effectiveness)
+curl "http://localhost:8000/xray/steps?min_removed_ratio=0.1"
+
+# Combine filters: filter steps that removed ≥50% of items
+curl "http://localhost:8000/xray/steps?step_type=filter&min_removed_ratio=0.5"
+
 # Cross-pipeline analysis
 curl "http://localhost:8000/xray/steps?step_type=llm&limit=1000"
 ```
@@ -321,7 +328,7 @@ curl "http://localhost:8000/xray/steps?step_type=llm&limit=1000"
 | `output_summary` | object | Summarized output data |
 | `input_count` | integer | Number of input items (nullable) |
 | `output_count` | integer | Number of output items (nullable) |
-| `removed_ratio` | float | Computed: (input_count - output_count) / input_count |
+| `removed_ratio` | float | Stored: (input_count - output_count) / input_count (indexed for fast filtering) |
 | `reasoning` | object | Decision reasoning and metadata |
 | `metadata` | object | Additional step-specific metadata |
 | `status` | string | `running`, `success`, or `error` (nullable) |

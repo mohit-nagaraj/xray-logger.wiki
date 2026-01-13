@@ -16,7 +16,7 @@ X-Ray is a decision-reasoning observability system for multi-step pipelines. It 
 
 ### Computed Fields
 
-- `removed_ratio` = `(input_count - output_count) / input_count` — computed at query time
+- `removed_ratio` = `(input_count - output_count) / input_count` — stored in Step (indexed for fast filtering)
 - `duration_ms` — stored in Step, computed at step end in SDK
 
 ---
@@ -176,7 +176,7 @@ Config discovery searches upward from current directory for `xray.config.yaml`.
 ## Key Design Decisions
 
 1. **Counts as columns** — `input_count`/`output_count` are indexed for efficient filtering
-2. **Computed ratios** — `removed_ratio` computed at query time (allows formula changes)
+2. **Stored ratios** — `removed_ratio` computed on step end and stored for indexed querying
 3. **Payload externalization** — Large data stored separately, summaries inline (thresholds: 100 items, 1KB strings)
 4. **Candidate preservation** — All candidate IDs captured, never truncated
 5. **Fail-open SDK** — Network errors never crash the application
